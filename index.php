@@ -1,0 +1,525 @@
+<?php 
+
+  // include $_SERVER['DOCUMENT_ROOT'] . "/scholaris/includes/require_login.php"; // Implementing user login
+  include $_SERVER['DOCUMENT_ROOT'] . "/scholaris/config/db.php";
+?>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Scholaris LMS — Polytechnic University of Cabuyao</title>
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ══ SIDEBAR ══════════════════════════════════════════════════ -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <span class="logo-name">Scholaris<span>.</span></span>
+    <span class="logo-sub">Polytechnic University of Cabuyao</span>
+  </div>
+  <nav>
+    <div class="nav-section">
+      <div class="nav-section-label">Main</div>
+      <div class="nav-link" data-page="dashboard"></span> Dashboard </div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-section-label">Management</div>
+      <div class="nav-link" data-page="students"></span> Students <span class="nav-badge" id="sidebarStudentBadge">0</span></div>
+      <div class="nav-link" data-page="teachers"></span> Teachers <span class="nav-badge" id="sidebarTeacherBadge">0</span></div>
+      <div class="nav-link" data-page="sections"></span> Sections <span class="nav-badge" id="sidebarSectionBadge">0</span></div>
+      <div class="nav-link" data-page="courses"></span> Subjects <span class="nav-badge" id="sidebarCourseBadge">0</span></div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-section-label">Academic</div>
+      <div class="nav-link" data-page="grades"></span> Grades &amp; Attendance</div>
+      <div class="nav-link" data-page="reports"></span> Reports </div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-section-label">System</div>
+      <div class="nav-link" data-page="settings"></span> Settings </div>
+    </div>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="admin-chip">
+      <div class="admin-avatar" id="sidebarAvatar">?</div>
+      <div class="admin-info">
+        <strong id="sidebarUserName">—</strong>
+        <small id="sidebarUserRole">A.Y. 2025–2026</small>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+<!-- ══ MAIN AREA ══════════════════════════════════════════════ -->
+<div class="main-area">
+  <header class="topnav">
+    <button class="menu-toggle" id="menuToggle" aria-label="Toggle sidebar">☰</button>
+    <div class="topnav-breadcrumb">
+      <span class="crumb-root">Scholaris</span>
+      <span class="sep">›</span>
+      <span class="crumb-current" id="breadcrumbCurrent">Dashboard</span>
+    </div>
+    <div class="topnav-right">
+      <span class="topnav-date" id="topnavDate"></span>
+      <div class="session-chip" id="sessionChip">
+        <span class="session-role" id="sessionRole"></span>
+        <span class="session-name" id="sessionName"></span>
+      </div>
+      <button class="btn-logout" onclick="app.logout()">⎋ Logout</button>
+    </div>
+  </header>
+
+  <main class="page-content">
+
+    <!-- ══ DASHBOARD ══ -->
+    <div class="page-view" id="page-dashboard">
+      <div class="page-header">
+        <div><h2>Dashboard</h2><p>Welcome back — here's a live snapshot of Scholaris LMS.</p></div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-icon green">🎓</div><div><span class="stat-val" id="dashStudents">0</span><span class="stat-label">Students</span></div></div>
+        <div class="stat-card"><div class="stat-icon blue">👨‍🏫</div><div><span class="stat-val" id="dashTeachers">0</span><span class="stat-label">Teachers</span></div></div>
+        <div class="stat-card"><div class="stat-icon purple">🏫</div><div><span class="stat-val" id="dashSections">0</span><span class="stat-label">Sections</span></div></div>
+        <div class="stat-card"><div class="stat-icon gold">📚</div><div><span class="stat-val" id="dashCourses">0</span><span class="stat-label">Subjects</span></div></div>
+      </div>
+      <div class="two-col">
+        <div class="card">
+          <div class="card-head"><div class="card-title"><span class="card-title-icon">🕐</span>Recent Students</div></div>
+          <table class="mini-table">
+            <thead><tr><th>Name</th><th>Section</th><th>Avg Grade</th><th>Status</th></tr></thead>
+            <tbody id="recentStudentsBody"></tbody>
+          </table>
+        </div>
+        <div class="card">
+          <div class="card-head"><div class="card-title"><span class="card-title-icon">📋</span> Activity Log</div></div>
+          <div class="activity-list" id="activityList"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ STUDENTS ══ -->
+    <div class="page-view" id="page-students">
+      <div class="page-header">
+        <div><h2>Students</h2><p>Register, search, update, and delete student records and enrollments.</p></div>
+      </div>
+      <div class="two-col">
+        <div class="card">
+          <div class="card-head"><div class="card-title"><span class="card-title-icon">➕</span> Register New Student</div></div>
+          <div class="form-group">
+            <label for="stuName">Full Name</label>
+            <input type="text" id="stuName" placeholder="e.g. Juan Dela Cruz" autocomplete="off" oninput="this.value=this.value.replace(/[^a-zA-Z\s\-'.]/g,'')">
+            <span class="field-msg" id="stuName-msg"></span>
+          </div>
+          <div class="form-group">
+            <label for="stuEmail">Email Address</label>
+            <input type="email" id="stuEmail" placeholder="e.g. juan@pnc.edu.ph" autocomplete="off">
+            <span class="field-msg" id="stuEmail-msg"></span>
+          </div>
+          <div class="form-group">
+            <label for="stuId">Student ID</label>
+            <input type="text" id="stuId" placeholder="e.g. 202400001" autocomplete="off" oninput="this.value=this.value.replace(/[^0-9]/g,'')">
+            <span class="field-msg" id="stuId-msg"></span>
+          </div>
+          <div class="form-group">
+            <label for="stuSection">Section</label>
+            <select id="stuSection"><option value="">— Select Section —</option></select>
+          </div>
+          <button class="btn-primary" onclick="app.studentManager.add()">＋ Register Student</button>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title"><span class="card-title-icon">👥</span> Student Profiles</div>
+            <span class="student-count" id="studentCount">0 student(s)</span>
+          </div>
+          <div class="search-row">
+            <input type="text" id="stuSearch" placeholder="🔍  Search students...">
+            <select id="stuField">
+              <option value="all">All Fields</option>
+              <option value="name">Name</option>
+              <option value="studentId">ID Number</option>
+              <option value="section">Section</option>
+            </select>
+          </div>
+          <div class="data-list" id="studentList"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ TEACHERS ══ -->
+    <div class="page-view" id="page-teachers">
+      <div class="page-header">
+        <div><h2>Teachers</h2><p>Register teacher accounts and assign them to sections.</p></div>
+      </div>
+      <div class="two-col">
+        <div class="card">
+          <div class="card-head"><div class="card-title"><span class="card-title-icon">➕</span> Register New Teacher</div></div>
+          <div class="form-group">
+            <label for="tchName">Full Name</label>
+            <input type="text" id="tchName" placeholder="e.g. Maria Santos" autocomplete="off">
+            <span class="field-msg" id="tchName-msg"></span>
+          </div>
+          <div class="form-group">
+            <label for="tchEmail">Email Address</label>
+            <input type="email" id="tchEmail" placeholder="e.g. msantos@pnc.edu.ph" autocomplete="off">
+            <span class="field-msg" id="tchEmail-msg"></span>
+          </div>
+          <div class="form-group">
+            <label for="tchId">Employee ID</label>
+            <input type="text" id="tchId" placeholder="e.g. EMP-001" autocomplete="off">
+            <span class="field-msg" id="tchId-msg"></span>
+          </div>
+          <div class="form-group">
+            <label for="tchPassword">Password</label>
+            <input type="password" id="tchPassword" placeholder="Min. 6 characters" autocomplete="off">
+            <span class="field-msg" id="tchPassword-msg"></span>
+          </div>
+          <div class="form-group">
+            <label for="tchPassword2">Confirm Password</label>
+            <input type="password" id="tchPassword2" placeholder="Repeat password" autocomplete="off">
+            <span class="field-msg" id="tchPassword2-msg"></span>
+          </div>
+          <div class="form-group">
+            <label for="tchDept">Department / College</label>
+            <select id="tchDept">
+              <option value="">— Select Department —</option>
+              <optgroup label="CCS — College of Computing Studies">
+                <option value="CCS - Information Technology">CCS · Information Technology (IT)</option>
+                <option value="CCS - Computer Science">CCS · Computer Science (CS)</option>
+                <option value="CCS - Information Systems">CCS · Information Systems (IS)</option>
+              </optgroup>
+              <optgroup label="COE — College of Engineering">
+                <option value="COE - Industrial Engineering">COE · Industrial Engineering (IE)</option>
+                <option value="COE - Computer Engineering">COE · Computer Engineering (CPE)</option>
+                <option value="COE - Electronics Engineering">COE · Electronics Engineering (ECE)</option>
+              </optgroup>
+              <optgroup label="COED — College of Education">
+                <option value="COED - Elementary Education">COED · Elementary Education (BEED)</option>
+                <option value="COED - Secondary Education">COED · Secondary Education (BSED)</option>
+              </optgroup>
+              <optgroup label="CBAA — College of Business Administration">
+                <option value="CBAA - Accountancy">CBAA · Accountancy (BSA)</option>
+                <option value="CBAA - Business Administration">CBAA · Business Administration (BSBA)</option>
+              </optgroup>
+              <optgroup label="CHAS — College of Health and Allied Sciences">
+                <option value="CHAS - Nursing">CHAS · Nursing (BSN)</option>
+              </optgroup>
+              <optgroup label="CAS — College of Arts and Sciences">
+                <option value="CAS - Psychology">CAS · Psychology (BS Psych)</option>
+              </optgroup>
+            </select>
+          </div>
+          <button class="btn-primary" onclick="app.teacherManager.add()">＋ Register Teacher</button>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title"><span class="card-title-icon">👨‍🏫</span> Teacher Registry</div>
+            <span id="teacherCount" class="student-count">0 teacher(s)</span>
+          </div>
+          <div class="search-row">
+            <input type="text" id="tchSearch" placeholder="🔍  Search teachers...">
+          </div>
+          <div class="data-list" id="teacherList"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ SECTIONS ══ -->
+    <div class="page-view" id="page-sections">
+      <div class="page-header">
+        <div><h2>Sections</h2><p>View all sections and manage teacher assignments.</p></div>
+      </div>
+      <div class="card" style="margin-bottom:18px;">
+        <div class="card-head">
+          <div class="card-title"><span class="card-title-icon">🔎</span> Filter Sections</div>
+          <span id="sectionCount" class="student-count">0 section(s)</span>
+        </div>
+        <div class="search-row">
+          <input type="text" id="secSearch" placeholder="🔍  Search sections...">
+          <select id="secYearFilter">
+            <option value="all">All Year Levels</option>
+            <option value="1st Year">1st Year</option>
+            <option value="2nd Year">2nd Year</option>
+            <option value="3rd Year">3rd Year</option>
+            <option value="4th Year">4th Year</option>
+          </select>
+          <select id="secProgFilter">
+            <option value="all">All Programs</option>
+            <option value="IT">IT</option>
+            <option value="CS">CS</option>
+            <option value="IS">IS</option>
+          </select>
+        </div>
+      </div>
+      <div class="data-list" id="sectionList" style="max-height:none;"></div>
+    </div>
+
+    <!-- ══ SUBJECTS ══ -->
+    <div class="page-view" id="page-courses">
+      <div class="page-header">
+        <div><h2>Subjects</h2><p>Create and manage the subject catalog.</p></div>
+      </div>
+      <div class="two-col">
+        <div class="card">
+          <div class="card-head"><div class="card-title"><span class="card-title-icon">➕</span> Create New Subject</div></div>
+          <div class="form-group">
+            <label for="crsName">Subject Name</label>
+            <input type="text" id="crsName" placeholder="e.g. Data Structures" oninput="this.value=this.value.replace(/[^a-zA-Z\s]/g,'')">
+          </div>
+          <div class="form-group">
+            <label for="crsCode">Subject Code</label>
+            <input type="text" id="crsCode" placeholder="e.g. CS201">
+          </div>
+          <div class="form-group">
+            <label for="crsUnits">Units</label>
+            <select id="crsUnits">
+              <option value="1">1 Unit</option>
+              <option value="2">2 Units</option>
+              <option value="3" selected>3 Units</option>
+              <option value="4">4 Units</option>
+              <option value="5">5 Units</option>
+            </select>
+          </div>
+          <button class="btn-primary" onclick="app.courseManager.add()">＋ Add Subject</button>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title"><span class="card-title-icon">📋</span> Subject Catalog</div>
+            <span class="student-count" id="courseCount">0 subject(s)</span>
+          </div>
+          <div class="search-row">
+            <input type="text" id="crsSearch" placeholder="🔍  Search subjects...">
+          </div>
+          <div class="data-list" id="courseList"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ GRADES & ATTENDANCE ══ -->
+    <div class="page-view" id="page-grades">
+      <div class="page-header">
+        <div><h2>Grades &amp; Attendance</h2><p>Store and manage student grades and attendance per subject.</p></div>
+      </div>
+
+      <!-- Filter bar -->
+      <div class="card" style="margin-bottom:18px;">
+        <div class="card-head"><div class="card-title"><span class="card-title-icon">🔎</span> Select Student &amp; Subject</div></div>
+        <div class="search-row" style="flex-wrap:wrap;">
+          <select id="gradeStudentSelect" style="flex:2;min-width:180px;"><option value="">— Select Student —</option></select>
+          <select id="gradeSubjectSelect" style="flex:2;min-width:180px;"><option value="">— Select Subject —</option></select>
+          <button class="btn-ghost" onclick="app.gradesManager.load()">📂 Load Record</button>
+        </div>
+      </div>
+
+      <!-- Grade + Attendance form (hidden until loaded) -->
+      <div id="gradeRecordArea" style="display:none;">
+        <div class="two-col">
+          <!-- Grade Entry -->
+          <div class="card">
+            <div class="card-head"><div class="card-title"><span class="card-title-icon">📝</span> Grade Entry</div></div>
+            <div id="gradeStudentInfo" class="info-box" style="margin-bottom:14px;"></div>
+            <div class="form-group">
+              <label>Prelim Grade (0–100)</label>
+              <input type="number" id="gradePrelim" min="0" max="100" placeholder="e.g. 87" oninput="app.gradesManager.computePreview()">
+            </div>
+            <div class="form-group">
+              <label>Midterm Grade (0–100)</label>
+              <input type="number" id="gradeMidterm" min="0" max="100" placeholder="e.g. 90" oninput="app.gradesManager.computePreview()">
+            </div>
+            <div class="form-group">
+              <label>Finals Grade (0–100)</label>
+              <input type="number" id="gradeFinals" min="0" max="100" placeholder="e.g. 85" oninput="app.gradesManager.computePreview()">
+            </div>
+            <div class="form-group">
+              <label>Computed Final Grade <span style="font-size:0.7rem;color:var(--n500);">(Prelim 30% · Midterm 30% · Finals 40%)</span></label>
+              <div id="computedGrade" class="computed-grade-box">—</div>
+            </div>
+            <button class="btn-primary" onclick="app.gradesManager.save()">💾 Save Grade</button>
+          </div>
+
+          <!-- Attendance -->
+          <div class="card">
+            <div class="card-head"><div class="card-title"><span class="card-title-icon">📅</span> Attendance Record</div></div>
+            <div class="form-group">
+              <label>Date</label>
+              <input type="date" id="attendDate">
+            </div>
+            <div class="form-group">
+              <label>Status</label>
+              <select id="attendStatus">
+                <option value="present">✅ Present</option>
+                <option value="absent">❌ Absent</option>
+                <option value="late">⏰ Late</option>
+                <option value="excused">📋 Excused</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Remarks (optional)</label>
+              <input type="text" id="attendRemarks" placeholder="e.g. Medical certificate submitted">
+            </div>
+            <button class="btn-primary" onclick="app.gradesManager.addAttendance()" style="margin-bottom:14px;">＋ Log Attendance</button>
+            <div class="card-head" style="margin-top:4px;border-bottom:none;padding-bottom:6px;">
+              <div class="card-title" style="font-size:0.85rem;">Attendance History</div>
+              <div id="attendSummary" style="font-size:0.75rem;color:var(--n500);"></div>
+            </div>
+            <div class="data-list" id="attendanceList" style="max-height:200px;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="gradeEmptyState" class="empty-state" style="margin-top:40px;">
+        <div class="empty-icon">📝</div>
+        <p>Select a student and subject above, then click <strong>Load Record</strong>.</p>
+      </div>
+    </div>
+
+    <!-- ══ REPORTS ══ -->
+    <div class="page-view" id="page-reports">
+      <div class="page-header">
+        <div><h2>Reports</h2><p>Generate reports for enrollment analytics and student performance.</p></div>
+        <button class="btn-ghost" onclick="app.printReport()">🖨️ Print Report</button>
+      </div>
+
+      <!-- Summary stats -->
+      <div class="stats-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:20px;">
+        <div class="stat-card"><div class="stat-icon green">🎓</div><div><span class="stat-val" id="rptTotalStudents">0</span><span class="stat-label">Total Students</span></div></div>
+        <div class="stat-card"><div class="stat-icon blue">👨‍🏫</div><div><span class="stat-val" id="rptTotalTeachers">0</span><span class="stat-label">Total Teachers</span></div></div>
+        <div class="stat-card"><div class="stat-icon gold">📚</div><div><span class="stat-val" id="rptTotalCourses">0</span><span class="stat-label">Total Subjects</span></div></div>
+        <div class="stat-card"><div class="stat-icon purple">🔗</div><div><span class="stat-val" id="rptTotalEnr">0</span><span class="stat-label">Total Enrollments</span></div></div>
+      </div>
+
+      <div class="two-col" style="margin-bottom:20px;">
+        <div class="card">
+          <div class="card-head"><div class="card-title"><span class="card-title-icon">📐</span> Key Metrics</div></div>
+          <div class="report-row"><span class="r-label">Average subject load per student</span><span class="r-val" id="rptAvgLoad">0</span></div>
+          <div class="report-row"><span class="r-label">Students with full load (≥ 3 subjects)</span><span class="r-val" id="rptFullLoad">0</span></div>
+          <div class="report-row"><span class="r-label">Students with no enrollment</span><span class="r-val" id="rptNoEnr">0</span></div>
+          <div class="report-row"><span class="r-label">Students with grades recorded</span><span class="r-val" id="rptWithGrades">0</span></div>
+          <div class="report-row"><span class="r-label">Overall class average grade</span><span class="r-val" id="rptClassAvg">—</span></div>
+          <div class="report-row"><span class="r-label">Passing students</span><span class="r-val" id="rptPassed">0</span></div>
+          <div class="report-row"><span class="r-label">Failing students</span><span class="r-val" id="rptFailed">0</span></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div class="card-title"><span class="card-title-icon">📊</span> Enrollment per Subject</div></div>
+          <div id="courseEnrollBars"></div>
+        </div>
+      </div>
+
+      <!-- Student Performance Table -->
+      <div class="card" id="printArea">
+        <div class="card-head">
+          <div class="card-title"><span class="card-title-icon">🏆</span> Student Performance Report</div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <select id="rptSectionFilter" onchange="app.renderPerformanceTable()" style="font-size:0.76rem;padding:4px 8px;">
+              <option value="all">All Sections</option>
+            </select>
+            <select id="rptStatusFilter" onchange="app.renderPerformanceTable()" style="font-size:0.76rem;padding:4px 8px;">
+              <option value="all">All Status</option>
+              <option value="passed">Passed</option>
+              <option value="failed">Failed</option>
+              <option value="incomplete">Incomplete</option>
+            </select>
+          </div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="mini-table">
+            <thead>
+              <tr>
+                <th>Student</th>
+                <th>ID</th>
+                <th>Section</th>
+                <th>Enrolled Subjects</th>
+                <th>Prelim</th>
+                <th>Midterm</th>
+                <th>Finals</th>
+                <th>Final Grade</th>
+                <th>Attendance</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="performanceBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ SETTINGS ══ -->
+    <div class="page-view" id="page-settings">
+      <div class="page-header"><div><h2>Settings</h2><p>System preferences and configuration.</p></div></div>
+      <div class="two-col">
+        <div class="card">
+          <div class="card-head"><div class="card-title"><span class="card-title-icon">🏫</span> System Info</div></div>
+          <div class="settings-row"><div class="settings-row-info"><strong>Institution</strong><small>Polytechnic University of Cabuyao</small></div></div>
+          <div class="settings-row"><div class="settings-row-info"><strong>Academic Year</strong><small>2025 – 2026</small></div></div>
+          <div class="settings-row"><div class="settings-row-info"><strong>System Version</strong><small>Scholaris LMS v2.0</small></div></div>
+          <div class="settings-row"><div class="settings-row-info"><strong>Storage</strong><small>Browser localStorage (persistent)</small></div></div>
+          <div class="settings-row"><div class="settings-row-info"><strong>Logged in as</strong><small id="settingsUser">—</small></div></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div class="card-title"><span class="card-title-icon">⚙️</span> Preferences</div></div>
+          <div class="settings-row">
+            <div class="settings-row-info"><strong>Show badge counters on sidebar</strong><small>Live enrollment counts on nav items</small></div>
+            <label class="toggle-switch"><input type="checkbox" checked><div class="toggle-track"></div></label>
+          </div>
+          <div class="settings-row">
+            <div class="settings-row-info"><strong>Confirm before deleting</strong><small>Show a prompt before removing records</small></div>
+            <label class="toggle-switch"><input type="checkbox" checked><div class="toggle-track"></div></label>
+          </div>
+          <div class="settings-row">
+            <div class="settings-row-info"><strong>Activity log on dashboard</strong><small>Track recent changes in real time</small></div>
+            <label class="toggle-switch"><input type="checkbox" checked><div class="toggle-track"></div></label>
+          </div>
+          <div class="settings-row">
+            <div class="settings-row-info"><strong>Passing grade threshold</strong><small>Minimum computed grade to pass (default: 75)</small></div>
+            <input type="number" id="passThreshold" value="75" min="50" max="100" style="width:70px;padding:5px 8px;font-size:0.82rem;">
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <footer class="page-footer">
+    <span>Scholaris LMS v2.0</span> — Polytechnic University of Cabuyao &nbsp;·&nbsp; A.Y. 2025–2026
+    <span style="color:var(--n400);font-weight:400;">All data stored in XAMPP MySQL.</span>
+  </footer>
+</div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/validator.js"></script>
+  <script src="js/student.js"></script>
+  <script src="js/teacher.js"></script>
+  <script src="js/section.js"></script>
+  <script src="js/course.js"></script>
+  <script src="js/grades.js"></script>
+  <script src="js/app.js"></script>
+<script>
+  (function() {
+    var toggle  = document.getElementById('menuToggle');
+    var sidebar = document.querySelector('.sidebar');
+    var overlay = document.getElementById('sidebarOverlay');
+    if (!toggle || !sidebar || !overlay) return;
+      function open()  { 
+        sidebar.classList.add('open'); 
+        overlay.classList.add('active');   
+        document.body.style.overflow = 'hidden'; 
+      }
+
+    function close() { 
+      sidebar.classList.remove('open'); 
+      overlay.classList.remove('active'); 
+      document.body.style.overflow = ''; 
+    }
+    
+    toggle.addEventListener('click', function() { sidebar.classList.contains('open') ? close() : open(); });
+    overlay.addEventListener('click', close);
+    document.querySelectorAll('.nav-link').forEach(function(l) { l.addEventListener('click', function() { if (window.innerWidth <= 768) close(); }); });
+  })();
+</script>
+</body>
+</html>
